@@ -80,6 +80,33 @@ def test_keys_that_redact_alike_are_one_person(client: TestClient) -> None:
     assert {r["key"]: r["current"]["requests"] for r in rows} == {ALICE: 3, BOB: 2}
 
 
+def test_long_key_segments_stay_hidden_in_options_export_and_alias_warnings(
+    tmp_path: pathlib.Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    secret = "0123456789abcdef"
+    row = (
+        "2026-11-01T06:30:00Z",
+        f"sk-or-v1-{secret}",
+        "gpt-t",
+        f"{secret}-a-bob",
+        1,
+        1,
+        0,
+    )
+    db = write_usage_db(tmp_path / "usage.db", [row])
+    aliases = tmp_path / "aliases.json"
+    aliases.write_text(json.dumps({f"sk-*******-{secret}": "Alice"}))
+    with _client(db, aliases=aliases) as c:
+        options = _get(c, "/api/usage/options")
+        export = c.get(f"/api/usage/export?{Q}")
+    assert export.status_code == 200
+    assert options["people"][0]["key"] == "sk-*******-cdef"
+    assert options["credentials"][0]["key"] == "0123-*******-bob"
+    assert "sk-*******-cdef" in export.text
+    assert "0123-*******-bob" in export.text
+    assert secret not in repr(options) + export.text + caplog.text
+
+
 def test_alias_labels_fall_back_to_redacted_key(
     synthetic_db_path: pathlib.Path, tmp_path: pathlib.Path
 ) -> None:
@@ -238,7 +265,7 @@ def test_all_time_axis_starts_at_earliest_instant(tmp_path: pathlib.Path) -> Non
         ],
     )
     with _client(db) as c:
-        body = _get(c, "/api/usage/summary?tz=UTC&bucket=hour")
+        body = _get(c, "/api/usage/summary?tz=UTC&bucket=hour&end=2026-11-02T00:00:00Z")
     assert body["buckets"][0] == "2026-11-01T06:00:00Z"
     assert sum(body["series"]["requests"]) == 2
 

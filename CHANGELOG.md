@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed a leak in the dashboard, usage API and CSV exports where the last segment of an OpenRouter key could reveal the entire secret. For keys with at least three dash-separated segments, the server now shows only the first four characters of a first segment longer than 10 characters and the last four of a final segment longer than 10. Rotate exposed keys and update affected `USAGE_KEY_ALIASES` entries and saved filters to use the new labels. Keys with identical redacted labels share a usage total.
+
 ## 0.3.1
 
 - The server keeps usage sums in memory, so usage pages load in well under a second instead of re-reading all of history (an all-time page on about 1.5 million requests went from about 13 s to about 80 ms). It takes about 30 MiB for those 1.5 million requests. `USAGE_CELL_CACHE=0` turns it off.

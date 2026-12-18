@@ -32,6 +32,7 @@ from cliproxy_usage_server.aggregate import (
 from cliproxy_usage_server.cell_cache import CellCache
 from cliproxy_usage_server.db import Bucket, open_ro
 from cliproxy_usage_server.pricing import ModelPricing
+from cliproxy_usage_server.redact import redact_key
 from cliproxy_usage_server.schemas import (
     BreakdownResponse,
     Dimension,
@@ -206,7 +207,9 @@ def build_router(
         body = query_options(conn, pricing, aliases, cache=cache)
         unmatched = set(aliases) - {e.key for e in body.people} - warned
         for key in sorted(unmatched):
-            _log.warning("USAGE_KEY_ALIASES entry %r matches no API key", key)
+            _log.warning(
+                "USAGE_KEY_ALIASES entry %r matches no API key", redact_key(key)
+            )
         warned.update(unmatched)
         return body
 
