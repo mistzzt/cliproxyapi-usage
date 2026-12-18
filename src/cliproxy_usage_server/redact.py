@@ -1,4 +1,5 @@
 EMPTY_KEY = "<empty>"
+_MAX_VISIBLE_SEGMENT = 10
 
 
 def model_key(model: str) -> str:
@@ -7,19 +8,16 @@ def model_key(model: str) -> str:
 
 
 def redact_key(key: str) -> str:
-    """Redact an API key for safe display.
-
-    Rules:
-      - 3+ dash-parts  → "{first}-*******-{last}"
-      - <= 2 parts    → "*******{last 4 chars of the whole key}"
-      - Idempotent: redacting a redacted value returns the same value.
-    """
+    """Keep short labels visible and limit long segments that may contain secrets."""
     parts = key.split("-")
     if len(parts) >= 3:
-        return f"{parts[0]}-*******-{parts[-1]}"
-    # Strip a leading "*******" prefix so repeated calls are idempotent:
-    # the slice is computed from the same normalized base regardless of whether
-    # the input is raw or already-redacted.
+        first, last = parts[0], parts[-1]
+        if len(first) > _MAX_VISIBLE_SEGMENT:
+            first = first[:4]
+        if len(last) > _MAX_VISIBLE_SEGMENT:
+            last = last[-4:]
+        return f"{first}-*******-{last}"
+    # Remove the mask so redacting a short key twice gives the same result.
     base = key.removeprefix("*******")
     return f"*******{base[-4:]}"
 
@@ -33,8 +31,6 @@ def redact_source(source: str) -> str:
     """
     if not source or source == EMPTY_KEY:
         return EMPTY_KEY
-    if "***" in source:
-        return source
     if "@" in source:
         return source
     return redact_key(source)
