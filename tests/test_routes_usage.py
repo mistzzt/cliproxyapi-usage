@@ -265,7 +265,7 @@ def test_all_time_axis_starts_at_earliest_instant(tmp_path: pathlib.Path) -> Non
         ],
     )
     with _client(db) as c:
-        body = _get(c, "/api/usage/summary?tz=UTC&bucket=hour")
+        body = _get(c, "/api/usage/summary?tz=UTC&bucket=hour&end=2026-11-02T00:00:00Z")
     assert body["buckets"][0] == "2026-11-01T06:00:00Z"
     assert sum(body["series"]["requests"]) == 2
 
