@@ -80,7 +80,7 @@ def _env_name(cls: type[BaseSettings], field_name: object) -> str:
     return str(field_name)
 
 
-_MANAGEMENT_PATH = "/v0/management"
+_MANAGEMENT_PATH = "/v8/management"
 
 
 def management_url(base_url: str, path: str) -> str:

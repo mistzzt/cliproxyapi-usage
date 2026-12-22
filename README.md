@@ -7,7 +7,7 @@ cliproxy-usage records who uses a [CLIProxyAPI](https://help.router-for.me/) ins
 
 ## Requirements
 
-- CLIProxyAPI v7.2.97 or later, with usage publishing and the HTTP management usage queue enabled (see the [upstream docs](https://help.router-for.me/management/api.html#usage-telemetry-queue)). Use v8.0.48 or later to record 1-hour cache writes; with an earlier proxy, every cache write is priced at the 5-minute rate.
+- CLIProxyAPI v8.0.0 or later, with `observability.usage.usage-statistics-enabled` set to `true` and the [v8 management API](https://github.com/router-for-me/CLIProxyAPI/blob/main/docs/management-api-v8.md) usage queue enabled. Use v8.0.48 or later to record 1-hour cache writes; with an earlier proxy, every cache write is priced at the 5-minute rate.
 - [uv](https://docs.astral.sh/uv/) for Python 3.12 or later, and [bun](https://bun.sh/) to build the dashboard. The Nix flake provides both (`nix develop`), and `nix build` produces a package with the dashboard already built.
 
 ## Collector
@@ -20,7 +20,7 @@ CLIPROXY_MANAGEMENT_KEY=your-key uv run cliproxy-usage-collect
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `CLIPROXY_MANAGEMENT_KEY` | required | Bearer token for the CLIProxyAPI management API. |
-| `CLIPROXY_BASE_URL` | `http://localhost:8317` | The CLIProxyAPI origin or its `/v0/management` base URL. |
+| `CLIPROXY_BASE_URL` | `http://localhost:8317` | The CLIProxyAPI origin or its `/v8/management` base URL. |
 | `USAGE_DB_PATH` | `./usage.db` | SQLite database file, relative to the working directory. Use an absolute path under cron. |
 | `USAGE_QUEUE_POP_COUNT` | `500` | Most queue records taken per run (1 to 10000). |
 | `USAGE_HTTP_TIMEOUT_SECONDS` | `10.0` | Timeout for the management API request. |
@@ -37,11 +37,11 @@ Running it again is safe: a record whose timestamp is already stored is skipped.
 | --- | --- |
 | 0 | Success. |
 | 1 | Temporary failure (network, timeout, database or migration error). The next run retries. |
-| 2 | Configuration error, including a database written by a newer version or a CLIProxyAPI older than v7.2.97. |
+| 2 | Configuration error, including a database written by a newer version or a CLIProxyAPI older than v8.0.0. |
 | 3 | CLIProxyAPI rejected the management key. |
-| 4 | A queue record has an unexpected shape, for example from a CLIProxyAPI older than v7.2.97. |
+| 4 | A queue record has an unexpected shape. |
 
-Exit codes 1 and 2 caused by the database happen before the queue is touched, so no records are lost. Before popping the queue, the collector also reads the CLIProxyAPI version from the `X-CPA-VERSION` header of a management API response and exits 2 if it is older than v7.2.97. When the version cannot be read (a `dev` or commit-hash build), it logs a warning and continues; an old proxy then fails with exit 4.
+Exit codes 1 and 2 caused by the database happen before the queue is touched, so no records are lost. Before popping the queue, the collector also reads the CLIProxyAPI version from the `X-CPA-VERSION` header of a management API response and exits 2 if it is older than v8.0.0. If the v8 endpoint is missing (HTTP 404), the collector exits 1 before popping the queue. If the probe succeeds but the version is unreadable (a `dev` or commit-hash build), it logs a warning and continues.
 
 ## Dashboard
 

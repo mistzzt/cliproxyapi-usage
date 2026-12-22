@@ -26,8 +26,8 @@ class UnsupportedVersionError(Exception):
 
 HttpClientFactory = Callable[..., httpx.Client]
 
-# The first release whose queue records carry `token_breakdown`.
-MIN_PROXY_VERSION = (7, 2, 97)
+# The first release with the v8 management routes.
+MIN_PROXY_VERSION = (8, 0, 0)
 _VERSION_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)")
 
 
@@ -42,13 +42,15 @@ def pop_usage_records(
     try:
         with http_client_factory(timeout=cfg.http_timeout_seconds) as client:
             probe = client.get(
-                management_url(cfg.base_url, "usage-statistics-enabled"),
+                management_url(
+                    cfg.base_url, "config/observability/usage/usage-statistics-enabled"
+                ),
                 headers=headers,
             )
             _raise_for_status(probe)
             _check_version(probe.headers.get("X-CPA-VERSION", ""))
             response = client.get(
-                management_url(cfg.base_url, "usage-queue"),
+                management_url(cfg.base_url, "observability/usage/queue"),
                 params={"count": cfg.queue_pop_count},
                 headers=headers,
             )
