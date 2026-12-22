@@ -23,13 +23,13 @@ _FIXTURES = Path(__file__).parent / "fixtures"
 
 @pytest.fixture
 def claude_api_call_fixture() -> dict:  # type: ignore[type-arg]
-    """Raw /v0/management/api-call envelope for Claude's /oauth/usage."""
+    """Raw /v8/management/requests/api-call envelope for Claude's /oauth/usage."""
     return json.loads((_FIXTURES / "claude-api-call.json").read_text())
 
 
 @pytest.fixture
 def codex_api_call_fixture() -> dict:  # type: ignore[type-arg]
-    """Raw /v0/management/api-call envelope for Codex's /wham/usage."""
+    """Raw /v8/management/requests/api-call envelope for Codex's /wham/usage."""
     return json.loads((_FIXTURES / "codex-api-call.json").read_text())
 
 
