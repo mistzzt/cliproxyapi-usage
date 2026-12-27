@@ -62,8 +62,14 @@ def test_gets_usage_queue_with_count_and_bearer_token():
     )
 
     assert [(r.method, str(r.url)) for r in seen] == [
-        ("GET", "http://proxy.example:8317/v0/management/usage-statistics-enabled"),
-        ("GET", "http://proxy.example:8317/v0/management/usage-queue?count=37"),
+        (
+            "GET",
+            "http://proxy.example:8317/v8/management/config/observability/usage/usage-statistics-enabled",
+        ),
+        (
+            "GET",
+            "http://proxy.example:8317/v8/management/observability/usage/queue?count=37",
+        ),
     ]
     assert all(r.headers["authorization"] == "Bearer secret" for r in seen)
     assert records == [{"timestamp": "2026-01-01T00:00:00Z"}]
@@ -74,15 +80,15 @@ def test_gets_usage_queue_with_count_and_bearer_token():
     [
         (
             "http://proxy.example:8317/",
-            "http://proxy.example:8317/v0/management/usage-queue?count=500",
+            "http://proxy.example:8317/v8/management/observability/usage/queue?count=500",
         ),
         (
-            "http://proxy.example:8317/v0/management",
-            "http://proxy.example:8317/v0/management/usage-queue?count=500",
+            "http://proxy.example:8317/v8/management",
+            "http://proxy.example:8317/v8/management/observability/usage/queue?count=500",
         ),
         (
-            "http://proxy.example:8317/v0/management/",
-            "http://proxy.example:8317/v0/management/usage-queue?count=500",
+            "http://proxy.example:8317/v8/management/",
+            "http://proxy.example:8317/v8/management/observability/usage/queue?count=500",
         ),
     ],
 )
@@ -191,7 +197,7 @@ def _versioned_handler(
     return handler
 
 
-@pytest.mark.parametrize("version", ["v7.2.96", "7.1.30", "v6.5.29-0"])
+@pytest.mark.parametrize("version", ["v7.2.97", "7.1.30", "v6.5.29-0"])
 def test_old_proxy_raises_before_popping_the_queue(version: str):
     seen: list[str] = []
 
@@ -201,10 +207,12 @@ def test_old_proxy_raises_before_popping_the_queue(version: str):
             http_client_factory=_client_factory(_versioned_handler(version, seen)),
         )
 
-    assert seen == ["/v0/management/usage-statistics-enabled"]
+    assert seen == [
+        "/v8/management/config/observability/usage/usage-statistics-enabled"
+    ]
 
 
-@pytest.mark.parametrize("version", ["7.2.97", "v8.0.72-3-gabc1234-dirty"])
+@pytest.mark.parametrize("version", ["8.0.0", "v8.0.72-3-gabc1234-dirty"])
 def test_supported_proxy_pops_without_warning(version: str, capsys):
     seen: list[str] = []
 
@@ -212,7 +220,7 @@ def test_supported_proxy_pops_without_warning(version: str, capsys):
         _cfg(), http_client_factory=_client_factory(_versioned_handler(version, seen))
     )
 
-    assert seen[-1] == "/v0/management/usage-queue"
+    assert seen[-1] == "/v8/management/observability/usage/queue"
     assert capsys.readouterr().err == ""
 
 
@@ -224,5 +232,5 @@ def test_unreadable_version_warns_and_pops(version: str | None, capsys):
         _cfg(), http_client_factory=_client_factory(_versioned_handler(version, seen))
     )
 
-    assert seen[-1] == "/v0/management/usage-queue"
+    assert seen[-1] == "/v8/management/observability/usage/queue"
     assert capsys.readouterr().err.startswith("Warning: cannot read")

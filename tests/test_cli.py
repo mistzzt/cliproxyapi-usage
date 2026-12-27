@@ -220,7 +220,9 @@ def _proxy(respond: Callable[[httpx.Request], httpx.Response]):
     """Real queue client against a fake proxy that must never pop the queue."""
 
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.url.path.endswith("/usage-statistics-enabled")
+        assert request.url.path.endswith(
+            "/config/observability/usage/usage-statistics-enabled"
+        )
         return respond(request)
 
     def factory(*, timeout: float) -> httpx.Client:
@@ -230,11 +232,11 @@ def _proxy(respond: Callable[[httpx.Request], httpx.Response]):
 
 
 def test_old_proxy_exits_2_before_popping_the_queue(env_vars, capsys):
-    client = _proxy(lambda r: httpx.Response(200, headers={"X-CPA-VERSION": "v7.2.96"}))
+    client = _proxy(lambda r: httpx.Response(200, headers={"X-CPA-VERSION": "v7.2.97"}))
 
     assert main(queue_client=client) == 2
     err = capsys.readouterr().err
-    assert "v7.2.96" in err and "7.2.97" in err and "upgrade CLIProxyAPI" in err
+    assert "v7.2.97" in err and "8.0.0" in err and "upgrade CLIProxyAPI" in err
 
 
 @pytest.mark.parametrize("status_code", [401, 403])

@@ -32,7 +32,7 @@ class AuthFileEntry:
 
     @property
     def api_ref(self) -> str:
-        """How /api-call names this file: its opaque auth_index, else its file name."""
+        """Identify the credential by auth_index when available, else by file name."""
         return self.auth_index or self.name
 
 
@@ -122,8 +122,8 @@ class CliProxyClient:
             raise QuotaUpstreamError(f"{path} returned invalid JSON") from exc
 
     async def list_auth_files(self) -> list[AuthFileEntry]:
-        """GET auth-files: every auth file registered with CLIProxyAPI."""
-        data = await self._request("GET", "auth-files")
+        """List every auth file registered with CLIProxyAPI."""
+        data = await self._request("GET", "credentials")
         try:
             return [
                 AuthFileEntry(
@@ -138,12 +138,12 @@ class CliProxyClient:
             ]
         except (KeyError, TypeError, AttributeError) as exc:
             raise QuotaUpstreamError(
-                f"auth-files has an unexpected shape: {exc}"
+                f"credentials has an unexpected shape: {exc}"
             ) from exc
 
     async def api_call(self, payload: Mapping[str, object]) -> ApiCallResponse:
-        """POST api-call: relay one request through an auth file's credentials."""
-        data = await self._request("POST", "api-call", json=dict(payload))
+        """Relay one request through an auth file's credentials."""
+        data = await self._request("POST", "requests/api-call", json=dict(payload))
         try:
             raw_body = data.get("body")
             status_code = data["status_code"]

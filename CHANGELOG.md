@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The collector and Limits page now require CLIProxyAPI v8.0.0 or later. Upgrade CLIProxyAPI first. If `CLIPROXY_BASE_URL` ends in `/v0/management`, replace that suffix with `/v8/management` or use the proxy origin. Origin URLs need no change.
 - Fixed a leak in the dashboard, usage API and CSV exports where the last segment of an OpenRouter key could reveal the entire secret. For keys with at least three dash-separated segments, the server now shows only the first four characters of a first segment longer than 10 characters and the last four of a final segment longer than 10. Rotate exposed keys and update affected `USAGE_KEY_ALIASES` entries and saved filters to use the new labels. Keys with identical redacted labels share a usage total.
 
 ## 0.3.1

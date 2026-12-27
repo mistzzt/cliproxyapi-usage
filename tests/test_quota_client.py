@@ -13,7 +13,7 @@ import pytest
 from cliproxy_usage_server.quota.client import AuthFileEntry, CliProxyClient
 from cliproxy_usage_server.quota.errors import QuotaConfigError, QuotaUpstreamError
 
-_BASE_URL = "http://test.local/v0/management"
+_BASE_URL = "http://test.local/v8/management"
 _KEY = "testkey"
 
 
@@ -49,7 +49,7 @@ def test_list_auth_files_passes_bearer_and_decodes_entries() -> None:
             http_client=_make_async_client(handler),
         )
         result = await client.list_auth_files()
-        assert captured["url"] == f"{_BASE_URL}/auth-files"
+        assert captured["url"] == f"{_BASE_URL}/credentials"
         assert captured["auth"] == "Bearer testkey"
         assert len(result) == 2
         assert result[0] == AuthFileEntry(name="claude.json", type="claude")
@@ -112,7 +112,7 @@ def test_api_call_forwards_payload() -> None:
             http_client=_make_async_client(handler),
         )
         result = await client.api_call(payload)
-        assert captured["url"] == f"{_BASE_URL}/api-call"
+        assert captured["url"] == f"{_BASE_URL}/requests/api-call"
         assert captured["body"] == payload
         assert result.status_code == 200
         assert result.body == {"hello": "world"}
@@ -206,7 +206,7 @@ def test_origin_base_url_reaches_the_management_api() -> None:
         await client.list_auth_files()
 
     asyncio.run(run())
-    assert seen == ["http://test.local/v0/management/auth-files"]
+    assert seen == ["http://test.local/v8/management/credentials"]
 
 
 @pytest.mark.parametrize(
